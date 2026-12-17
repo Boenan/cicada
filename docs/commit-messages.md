@@ -24,7 +24,7 @@ BREAKING CHANGE: what the user must change
 |---|---|---|
 | `type` | yes | Letters, digits, `-` and `_`. cicada compares the type **exactly**, with case. `Feat` is not `feat`. |
 | `(scope)` | no | One scope, or a list with commas: `(api,worker)`. Each scope must be the name of a package or of the umbrella. |
-| `!` | no | Marks a breaking change. |
+| `!` | no | Marks a breaking change. Put it directly before the colon, after the type or the scope. See [Breaking changes and major releases](#breaking-changes-and-major-releases). |
 | `: ` | yes | A colon, then a space. `fix:handle nil` is not a conventional commit. |
 | `description` | yes | The text after `: `. It becomes the changelog entry. |
 | body | no | The built-in templates do not write the body into the changelog. |
@@ -69,13 +69,42 @@ The default heading text is the same as in conventional-changelog and release-pl
 moves to cicada keeps the same headings in its changelog. To use a different heading, change the `title` of
 the `fix` row (see [Change the type table](#change-the-type-table)).
 
-## Breaking changes
+## Breaking changes and major releases
+
+A breaking change is a change that makes the users of a package change their code or their configuration.
+A breaking change gives a **major** bump: `1.4.2` → `2.0.0`.
+
+There is no separate commit type for a major release. You add a breaking-change marker to a commit of any
+type in the table.
+
+### Mark a breaking change
 
 You can mark a breaking change in two ways. Both ways have the same effect.
 
+**1. Put `!` directly before the colon:**
+
 ```
+feat!: remove the --legacy flag
 feat(api)!: remove the v1 endpoints
+fix(api,worker)!: change the default port to 8443
 ```
+
+The `!` is not a prefix. It goes after the type, or after the scope if there is one. If you put it in a
+different position, the commit is not a conventional commit:
+
+| Commit subject | Result |
+|---|---|
+| `feat!: remove the --legacy flag` | correct |
+| `feat(api)!: remove the v1 endpoints` | correct |
+| `!feat: remove the --legacy flag` | not a conventional commit |
+| `feat!(api): remove the v1 endpoints` | not a conventional commit |
+| `feat !: remove the --legacy flag` | not a conventional commit |
+| `feat(api) !: remove the v1 endpoints` | not a conventional commit |
+
+cicada skips a commit that is not a conventional commit. Thus a wrong `!` gives **no** release at all.
+`cicada check` reports each of these errors.
+
+**2. Add a `BREAKING CHANGE:` footer:**
 
 ```
 feat(api): remove the v1 endpoints
@@ -83,22 +112,83 @@ feat(api): remove the v1 endpoints
 BREAKING CHANGE: clients must call /v2 instead.
 ```
 
-cicada also accepts `BREAKING-CHANGE:` as the footer key.
+The footer must be after the last blank line of the message. cicada also accepts `BREAKING-CHANGE:` as the
+key. The footer works without a `!` in the subject.
 
-A breaking change gives a **major** bump. Two rules change this:
+We recommend that you use **both**. The `!` makes the breaking change visible in the subject, for example in
+`git log --oneline` and in the title of a pull request. The footer tells the users what they must change.
+cicada writes the footer text into the changelog, below the entry.
 
-| Situation | Result |
-|---|---|
-| The package is at `0.x` and `pre_major = "minor"` (the default) | minor bump: `0.3.0` → `0.4.0` |
-| The package has no release yet | `1.0.0` |
+On a squash-merge repository, the pull request title becomes the commit subject. Thus put the `!` in the
+title of the pull request. Put the `BREAKING CHANGE:` footer at the end of the squash commit message.
 
-The changelog shows each breaking change under the heading "⚠ BREAKING CHANGES". The entry also stays under
-the heading of its type. If the commit has a `BREAKING CHANGE:` footer, cicada writes the footer text below
-the entry.
+### Which version you get
 
-The `!` also has an effect on a type with the bump `none`. For example, `chore!:` gives a major bump, and the
-entry goes under "⚠ BREAKING CHANGES". The `!` has **no** effect on a type that is not in the table. cicada
-cannot know how large such a change is.
+| Current version of the package | `pre_major` | Breaking change gives |
+|---|---|---|
+| `1.0.0` or higher | (no effect) | next major: `1.4.2` → `2.0.0` |
+| `0.x` | `"minor"` (default) | next minor: `0.3.0` → `0.4.0` |
+| `0.x` | `"major"` | `1.0.0` |
+| no release yet | (no effect) | `1.0.0` |
+
+On `0.x`, `cicada plan` shows the bump as `major`, but the version is the next minor version. This is
+correct. With the default `pre_major`, a breaking change never moves a package to `1.0.0` by accident.
+
+### Release `1.0.0` from `0.x`
+
+The move to `1.0.0` is a decision about the package. Thus you state it in `cicada.toml`, not only in a commit.
+
+1. Set `pre_major = "major"` on the package in `cicada.toml`:
+
+   ```toml
+   [packages.app]
+   path       = "."
+   tag_format = "v{version}"
+   pre_major  = "major"
+   ```
+
+2. Merge a commit that has a breaking-change marker, for example `feat!: stable public API`.
+
+3. Run `cicada plan`. Make sure that it shows `0.x.y → 1.0.0`.
+
+4. Merge the release pull request.
+
+After `1.0.0`, `pre_major` has no effect. You can keep the setting or remove it.
+
+### Do a check before you merge
+
+Run `cicada plan` before you merge a breaking change. The output shows the bump and the new version:
+
+```console
+$ cicada plan
+  app  1.4.2 → 2.0.0  major
+       feat(api)!: remove the v1 endpoints
+
+  1 release
+```
+
+If the output shows a minor or patch bump, cicada did not see the marker. Look for these causes:
+
+- The `!` is in the wrong position. Run `cicada check`.
+- The footer is not after the last blank line, or the key is not `BREAKING CHANGE:`.
+- The package is at `0.x` and `pre_major` is `"minor"`.
+- The type is not in the type table, for example `refactor!:`. See the next section.
+
+### What the changelog shows
+
+The changelog shows each breaking change under the heading "⚠ BREAKING CHANGES", at the top of the entry.
+The change also stays under the heading of its type. If the commit has a `BREAKING CHANGE:` footer, cicada
+writes the footer text below the line.
+
+### Types with the bump `none`, and unknown types
+
+The `!` also has an effect on a type with the bump `none`. For example, `docs!:` and `chore!:` give a major
+bump. A `chore!:` commit goes under "⚠ BREAKING CHANGES", but not under a "Chores" heading, because that
+heading is hidden.
+
+The `!` has **no** effect on a type that is not in the table, for example `refactor!:` or `ci!:`. cicada
+ignores the commit, and `cicada check` does not report it. cicada cannot know how large such a change is.
+Use `feat!:` or `fix!:` for a breaking change, or add the type to the table.
 
 ## Scopes
 

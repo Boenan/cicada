@@ -488,11 +488,22 @@ heading. The default types are these:
 | `chore` | *hidden* | none |
 
 A type with the bump `none` cannot start a release. cicada ignores all other types, for example `ci:` or
-`refactor:`. A `!` or a `BREAKING CHANGE:` footer gives a major bump. You can change the table in
-`[changelog]`.
+`refactor:`. You can change the table in `[changelog]`.
+
+For a **major** release, mark a breaking change. Put `!` directly before the colon, or add a
+`BREAKING CHANGE:` footer:
+
+```
+feat(api)!: remove the v1 endpoints
+
+BREAKING CHANGE: clients must call /v2 instead.
+```
+
+On `0.x`, a breaking change gives the next minor version by default. To release `1.0.0`, set
+`pre_major = "major"` on the package.
 
 For the full rules, see [`docs/commit-messages.md`](docs/commit-messages.md). The rules include scopes,
-breaking changes on `0.x`, the commits that cicada skips, and how to change a heading.
+major releases, the commits that cicada skips, and how to change a heading.
 
 ---
 
