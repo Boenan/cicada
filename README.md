@@ -474,6 +474,39 @@ refused to update.
 
 ---
 
+## Commit messages
+
+cicada reads conventional commits: `type(scope)!: description`. The type sets the bump and the changelog
+heading. The default types are these:
+
+| Type | Changelog heading | Bump |
+|---|---|---|
+| `feat` | Features | minor |
+| `fix` | Bug Fixes | patch |
+| `perf` | Performance | patch |
+| `docs` | Documentation | none |
+| `chore` | *hidden* | none |
+
+A type with the bump `none` cannot start a release. cicada ignores all other types, for example `ci:` or
+`refactor:`. You can change the table in `[changelog]`.
+
+For a **major** release, mark a breaking change. Put `!` directly before the colon, or add a
+`BREAKING CHANGE:` footer:
+
+```
+feat(api)!: remove the v1 endpoints
+
+BREAKING CHANGE: clients must call /v2 instead.
+```
+
+On `0.x`, a breaking change gives the next minor version by default. To release `1.0.0`, set
+`pre_major = "major"` on the package.
+
+For the full rules, see [`docs/commit-messages.md`](docs/commit-messages.md). The rules include scopes,
+major releases, the commits that cicada skips, and how to change a heading.
+
+---
+
 ## Changelogs and templates
 
 Changelog entries and release notes come from **one** template. Thus they cannot become different from each
@@ -532,6 +565,8 @@ refuses an identifier that sorts *lower* than the current one. Use names that so
 
 ## Documentation
 
+- [`docs/commit-messages.md`](docs/commit-messages.md): the commit types that cicada accepts, and what each
+  type does.
 - [`docs/design.md`](docs/design.md): the full design, with each decision and its reason.
 - [`docs/scenarios/`](docs/scenarios/): tests of the behavior, written as executable scenarios.
 - [`docs/future-work.md`](docs/future-work.md): the features that we did not do yet, on purpose, and the
