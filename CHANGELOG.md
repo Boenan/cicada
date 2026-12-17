@@ -2,6 +2,14 @@
 
 <!-- cicada:insert -->
 
+## 0.2.5 (2026-12-17)
+
+### Bug Fixes
+
+* add commit prefix (#46) ([45bf25d](https://github.com/boenan/cicada/commit/45bf25d6b30cfc2d710e9af70b56beffa6cdfe8d))
+
+[Compare with 0.2.4](https://github.com/boenan/cicada/compare/v0.2.4...v0.2.5)
+
 ## 0.2.4 (2026-10-31)
 
 ### Bug Fixes
