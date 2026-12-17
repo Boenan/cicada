@@ -16,6 +16,7 @@
 //! opposite of release-please, whose changelog format is notoriously hard to
 //! customise *because* you cannot see the template you are deviating from.
 
+use minijinja::value::Serde;
 use minijinja::{Environment, Error as JinjaError, ErrorKind, Value};
 
 /// The entry body (#43). One template, two destinations: the changelog entry and
@@ -98,7 +99,7 @@ pub fn render(name: &str, source: &str, ctx: &impl serde::Serialize) -> Result<S
     let mut env = environment();
     env.add_template(name, source).map_err(|e| render_error(name, e))?;
     let tmpl = env.get_template(name).map_err(|e| render_error(name, e))?;
-    tmpl.render(ctx).map_err(|e| render_error(name, e))
+    tmpl.render(Serde(ctx)).map_err(|e| render_error(name, e))
 }
 
 /// `| yaml` — emit a value as a YAML scalar that always parses back.
